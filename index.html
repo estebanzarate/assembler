@@ -1,0 +1,858 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Laboratorio de Ensamblador</title>
+<style>
+:root{--bg:#1e1e2e;--panel:#181825;--line:#45475a;--fg:#cdd6f4;--muted:#a6adc8;--blue:#89b4fa;--green:#a6e3a1;--yellow:#f9e2af;--red:#f38ba8;--mauve:#cba6f7;--mono:"JetBrains Mono",ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box;border-radius:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.55 Inter,system-ui,sans-serif;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;margin:0 0 8px;text-wrap:balance}
+h1{font-size:22px}h2{font-size:17px;color:var(--mauve)}h3{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+code,pre,textarea,.mono,input,select{font-family:var(--mono);font-size:12px}
+code{color:var(--green)}
+pre{background:var(--bg);border:1px solid var(--line);padding:8px;overflow-x:auto}
+button,input,select,textarea{background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:5px 9px}
+button{cursor:pointer;font-family:inherit}button:hover{border-color:var(--blue)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--blue)}
+.primary{background:var(--blue);color:var(--panel);border-color:var(--blue);font-weight:600}
+.muted{color:var(--muted)}
+#nav{display:flex;flex-wrap:wrap;gap:12px;margin-block:12px}
+.module{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;flex:1 1 240px;background:var(--panel);border:1px solid var(--line);padding:8px;min-width:0}
+.module h3{width:100%;margin:0}.module button{font-size:12px;padding:2px 7px}
+button.sel{border-color:var(--mauve);color:var(--mauve)}
+.panel{background:var(--panel);border:1px solid var(--line);padding:12px;min-width:0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#diagram{display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
+#diagram button{flex:1 1 90px;padding:10px 6px}
+#diagram button.on{background:var(--yellow);border-color:var(--yellow);color:var(--panel);font-weight:600}
+#explain{border:1px solid var(--blue);padding:8px;min-height:62px;margin-top:8px}
+#explain.error{border-color:var(--red);color:var(--red)}
+#listing{max-height:300px;overflow:auto;font-family:var(--mono);font-size:12px}
+.label{color:var(--mauve)}
+.ins{display:flex;gap:10px;padding:1px 6px;border:1px solid transparent;white-space:nowrap}.ins span{color:var(--muted)}
+.ins.next{border-color:var(--blue);background:var(--bg)}.ins.done code{color:var(--yellow)}
+textarea{width:100%;min-height:200px;white-space:pre}
+#regs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.reg{display:flex;justify-content:space-between;gap:6px;font-family:var(--mono)!important;font-size:11px;padding:4px 6px;text-align:left;overflow-wrap:anywhere}
+.reg.r{border-color:var(--blue);color:var(--blue)}.reg.w{border-color:var(--yellow);color:var(--yellow)}.reg.sel{background:var(--line)}
+.rip{grid-column:1/-1;border:1px dashed var(--line)}
+.bytes{display:flex;flex-wrap:wrap;gap:2px;font-family:var(--mono);font-size:12px}
+.bytes i{font-style:normal;border:1px solid var(--line);padding:1px 4px}
+.bytes .p32{border-color:var(--blue)}.bytes .p16{border-color:var(--green)}.bytes .p8{border-color:var(--yellow)}
+table{width:100%;font-family:var(--mono);font-size:11px;margin-top:6px;border-collapse:collapse}td{padding:1px 4px;overflow-wrap:anywhere}
+.flag{border:1px solid var(--line);padding:2px 8px;font-family:var(--mono);font-size:12px}.flag.on{background:var(--green);color:var(--panel)}
+#stack{max-height:520px;overflow:auto;margin-top:8px;font-family:var(--mono);font-size:11px}
+.slot{border:1px solid var(--line);margin-bottom:2px}
+.slot summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:4px 6px;cursor:pointer;list-style:none;align-items:center}
+.slot small{display:block;color:var(--muted)}
+.slot.live{border-color:var(--green)}.slot.stale{opacity:.5;border-style:dashed}.slot.free{color:var(--muted)}
+.slot.write{background:#4a4436;opacity:1}.slot.read{background:#2d3a55;opacity:1}
+.val{overflow-wrap:anywhere}
+em{font-style:normal;padding:0 5px;color:var(--panel);margin-left:3px}.m-rsp{background:var(--green)}.m-rbp{background:var(--mauve)}
+.le{padding:6px;border-top:1px solid var(--line)}.le i{display:inline-block;font-style:normal;text-align:center;border:1px solid var(--line);padding:1px 4px;margin:2px 1px 0 0}.le b{display:block}
+.edge{color:var(--muted);text-align:center;padding:3px}
+#console{min-height:60px;white-space:pre-wrap;margin:0}
+.var{margin-bottom:8px;font-family:var(--mono);font-size:12px}
+#value{width:90px}#free{flex:1;min-width:0}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.grid,.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono&family=Space+Grotesk:wght@600&display=swap">
+<h1>Laboratorio de Ensamblador x86-64</h1>
+<div class="muted">Elegí un tema, ejecutá paso a paso y mirá cómo cambian CPU, memoria y pila.</div>
+<nav id="nav"></nav>
+<div class="top">
+  <section class="panel" id="lesson"></section>
+  <section class="panel">
+    <h3>Cómo interactúa todo</h3>
+    <div id="diagram">
+      <button data-part="mem">Memoria</button><button data-part="cu">Control</button><button data-part="regs">Registros</button><button data-part="alu">ALU</button><button data-part="flags">Flags</button><button data-part="stack">Pila</button><button data-part="kernel">Kernel</button>
+    </div>
+    <div class="mono" id="cycle"></div>
+    <div class="muted" id="part">Tocá una caja para saber qué hace. Se iluminan las que usa cada instrucción.</div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="step">Paso</button><button id="back">Atrás</button><button id="run">Ejecutar</button><button id="reset">Reiniciar</button>
+    </div>
+    <div id="explain" aria-live="polite"></div>
+  </section>
+</div>
+<div class="grid">
+  <div class="col">
+    <section class="panel"><h3>Código en memoria (.text)</h3><div id="listing"></div><p class="muted">Direcciones simplificadas: 4 bytes por instrucción. En x86 real el largo varía.</p>
+      <details><summary>Editar el programa</summary><textarea id="editor" spellcheck="false" aria-label="Programa"></textarea><button id="load">Cargar programa</button></details></section>
+    <section class="panel"><h3>Datos (.data)</h3><div id="data"></div></section>
+    <section class="panel"><h3>Consola</h3><pre id="console"></pre></section>
+  </div>
+  <div class="col">
+    <section class="panel"><h3>CPU: registros</h3><div id="regs"></div><div id="detail"></div><h3>Flags</h3><div class="row" id="flags"></div></section>
+  </div>
+  <div class="col">
+    <section class="panel"><h3>Pila (stack)</h3>
+      <div class="row"><input id="value" value="0x41" aria-label="Valor para push"><button id="push">push</button><select id="dest" aria-label="Destino de pop"><option>rax</option><option>rbx</option><option>rcx</option><option>rdx</option><option>rbp</option></select><button id="pop">pop</button></div>
+      <div class="row" style="margin-top:6px"><button id="grow">sub rsp, 8</button><button id="shrink">add rsp, 8</button></div>
+      <form id="manual" class="row" style="margin-top:6px"><input id="free" placeholder="mov rax, [rsp]" aria-label="Instrucción libre"><button>Probar</button></form>
+      <div id="stack"></div>
+      <p class="muted">Verde: dentro de la pila. Gris: dato viejo fuera de ella. Tocá una celda para ver sus 8 bytes.</p>
+    </section>
+  </div>
+</div>
+<script>
+const U64 = (1n << 64n) - 1n;
+const BASE = ['rax','rbx','rcx','rdx','rsi','rdi','rbp','rsp','r8','r9','r10','r11','r12','r13','r14','r15'];
+const CODE_BASE = 0x401000n, DATA_BASE = 0x402000n, STACK_TOP = 0x7fffffffe000n, STACK_LIMIT = STACK_TOP - 0x1000n;
+const REGS = {};
+BASE.forEach((r, i) => {
+  const names = i < 8
+    ? [r, 'e' + r.slice(1), r.slice(1), i < 4 ? r[1] + 'l' : r.slice(1) + 'l']
+    : [r, r + 'd', r + 'w', r + 'b'];
+  names.forEach((n, k) => REGS[n] = { base: r, bits: [64, 32, 16, 8][k] });
+});
+const SIZES = { byte: 8, word: 16, dword: 32, qword: 64 };
+const JUMPS = {
+  jmp: () => true,
+  je: f => f.ZF, jz: f => f.ZF, jne: f => !f.ZF, jnz: f => !f.ZF,
+  js: f => f.SF, jns: f => !f.SF,
+  jg: f => !f.ZF && f.SF === f.OF, jge: f => f.SF === f.OF,
+  jl: f => f.SF !== f.OF, jle: f => f.ZF || f.SF !== f.OF,
+  ja: f => !f.CF && !f.ZF, jae: f => !f.CF, jb: f => f.CF, jbe: f => f.CF || f.ZF
+};
+const hex = (v, w = 0) => '0x' + v.toString(16).padStart(w, '0');
+const mask = bits => (1n << BigInt(bits)) - 1n;
+
+function splitArgs(text) {
+  const out = []; let cur = '', quote = '';
+  for (const c of text) {
+    if (quote) { if (c === quote) quote = ''; }
+    else if (c === '"' || c === "'") quote = c;
+    else if (c === ',') { out.push(cur.trim()); cur = ''; continue; }
+    cur += c;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+function stripComment(line) {
+  let quote = '';
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (quote) { if (c === quote) quote = ''; }
+    else if (c === '"' || c === "'") quote = c;
+    else if (c === ';') return line.slice(0, i).trim();
+  }
+  return line.trim();
+}
+
+function parseNumber(t) {
+  const s = t.replace(/_/g, '').toLowerCase();
+  const neg = s.startsWith('-');
+  const body = neg ? s.slice(1) : s;
+  if (!/^(0x[0-9a-f]+|0b[01]+|\d+)$/.test(body)) return null;
+  return neg ? -BigInt(body) : BigInt(body);
+}
+
+function assemble(source) {
+  const program = [], labels = {}, symbols = {}, data = [], pending = [];
+  let dataPtr = DATA_BASE, section = 'text';
+  source.split('\n').forEach((raw, index) => {
+    let line = stripComment(raw);
+    if (!line) return;
+    const fail = m => { throw new Error(`Línea ${index + 1}: ${m}`); };
+    let m;
+    if ((m = line.match(/^section\s+\.(\w+)/i))) { section = m[1] === 'text' ? 'text' : 'data'; return; }
+    if (/^(global|extern)\s/i.test(line)) return;
+    if ((m = line.match(/^(\w+)\s+equ\s+\$\s*-\s*(\w+)$/i))) {
+      if (!(m[2] in symbols)) fail(`no existe la etiqueta ${m[2]}`);
+      symbols[m[1]] = dataPtr - symbols[m[2]]; return;
+    }
+    if ((m = line.match(/^(\w+):?\s+(db|dw|dd|dq)\s+(.+)$/i))) {
+      const size = { db: 1, dw: 2, dd: 4, dq: 8 }[m[2].toLowerCase()];
+      symbols[m[1]] = dataPtr;
+      const start = dataPtr;
+      for (const item of splitArgs(m[3])) {
+        const str = item.match(/^(["'])(.*)\1$/);
+        const values = str ? [...new TextEncoder().encode(str[2])].map(BigInt) : [parseNumber(item)];
+        for (let v of values) {
+          if (v === null) fail(`dato inválido: ${item}`);
+          v &= mask(size * 8);
+          for (let i = 0; i < size; i++) data.push([dataPtr++, Number((v >> BigInt(8 * i)) & 255n)]);
+        }
+      }
+      pending.push({ name: m[1], addr: start, length: Number(dataPtr - start) });
+      return;
+    }
+    if ((m = line.match(/^(\.?\w+):\s*(.*)$/))) {
+      labels[m[1]] = program.length; line = m[2];
+      if (!line) return;
+    }
+    if (section !== 'text') fail(`no entiendo "${line}"`);
+    const parts = line.match(/^(\w+)\s*(.*)$/);
+    if (!parts) fail(`no entiendo "${line}"`);
+    program.push({ op: parts[1].toLowerCase(), args: splitArgs(parts[2]), text: line, line: index + 1 });
+  });
+  return { program, labels, symbols, data, variables: pending };
+}
+
+function createMachine(asm) {
+  const regs = Object.fromEntries(BASE.map(r => [r, 0n]));
+  regs.rsp = STACK_TOP;
+  return {
+    asm, regs,
+    flags: { CF: false, PF: false, ZF: false, SF: false, OF: false },
+    mem: new Map(asm.data),
+    pc: asm.labels._start ?? 0,
+    output: '', halted: false, steps: 0, low: STACK_TOP
+  };
+}
+
+function cloneMachine(m) {
+  return { ...m, regs: { ...m.regs }, flags: { ...m.flags }, mem: new Map(m.mem) };
+}
+
+const addrOf = i => CODE_BASE + BigInt(i * 4);
+
+function readReg(m, name) {
+  const r = REGS[name];
+  return m.regs[r.base] & mask(r.bits);
+}
+
+function writeReg(m, name, value) {
+  const { base, bits } = REGS[name];
+  const v = value & mask(bits);
+  m.regs[base] = bits >= 32 ? v : (m.regs[base] & ~mask(bits) & U64) | v;
+}
+
+function checkAddress(m, addr, size) {
+  const end = addr + BigInt(size);
+  const inData = addr >= DATA_BASE && end <= DATA_BASE + 0x1000n;
+  const inStack = addr >= STACK_LIMIT && end <= STACK_TOP;
+  if (!inData && !inStack) throw new Error(`Segmentation fault: la dirección ${hex(addr)} no pertenece al programa.`);
+}
+
+function readMem(m, addr, bits) {
+  checkAddress(m, addr, bits / 8);
+  let v = 0n;
+  for (let i = bits / 8 - 1; i >= 0; i--) v = (v << 8n) | BigInt(m.mem.get(addr + BigInt(i)) ?? 0);
+  return v;
+}
+
+function writeMem(m, addr, bits, value) {
+  checkAddress(m, addr, bits / 8);
+  for (let i = 0; i < bits / 8; i++) m.mem.set(addr + BigInt(i), Number((value >> BigInt(8 * i)) & 255n));
+}
+
+function constant(m, token) {
+  const n = parseNumber(token);
+  if (n !== null) return n;
+  if (token in m.asm.symbols) return m.asm.symbols[token];
+  const c = token.match(/^'(.)'$/);
+  if (c) return BigInt(c[1].charCodeAt(0));
+  throw new Error(`No reconozco "${token}".`);
+}
+
+function parseOperand(m, text) {
+  let t = text.trim(), size = null, match;
+  if ((match = t.match(/^(byte|word|dword|qword)\s+(.*)$/i))) { size = SIZES[match[1].toLowerCase()]; t = match[2]; }
+  if ((match = t.match(/^\[(.+)\]$/))) {
+    let addr = 0n;
+    const terms = match[1].replace(/\s+/g, '').match(/[+-]?[^+-]+/g) ?? [];
+    for (const term of terms) {
+      const sign = term[0] === '-' ? -1n : 1n;
+      const product = term.replace(/^[+-]/, '').split('*');
+      let v = 1n;
+      for (const f of product) v *= REGS[f.toLowerCase()] ? readReg(m, f.toLowerCase()) : constant(m, f);
+      addr += sign * v;
+    }
+    return { type: 'mem', addr: addr & U64, bits: size, text };
+  }
+  const low = t.toLowerCase();
+  if (REGS[low]) return { type: 'reg', name: low, bits: REGS[low].bits, text: low };
+  return { type: 'imm', value: constant(m, t) & U64, bits: null, text: t };
+}
+
+function setResultFlags(m, r, bits) {
+  m.flags.ZF = r === 0n;
+  m.flags.SF = (r >> BigInt(bits - 1)) === 1n;
+  let ones = 0;
+  for (let i = 0n; i < 8n; i++) ones += Number((r >> i) & 1n);
+  m.flags.PF = ones % 2 === 0;
+}
+
+function step(m) {
+  const info = { flow: [], text: '', reads: new Set(), writes: new Set(), mem: null, index: m.pc };
+  if (m.halted) return info;
+  const ins = m.asm.program[m.pc];
+  if (!ins) throw new Error('El programa llegó al final sin la syscall exit. En Linux real esto termina en Segmentation fault.');
+  execute(m, ins, info, m.pc + 1);
+  return info;
+}
+
+function execute(m, ins, info, next) {
+  const { op, args } = ins;
+  const need = n => { if (args.length !== n) throw new Error(`${op} necesita ${n} operando(s).`); };
+  const ops = () => args.map(a => parseOperand(m, a));
+  const sizeFor = (d, s) => {
+    const bits = d.bits ?? s?.bits;
+    if (!bits) throw new Error('Falta indicar el tamaño: usá byte, word, dword o qword.');
+    if (s && d.bits && s.bits && d.bits !== s.bits) throw new Error('Los operandos deben tener el mismo tamaño.');
+    return bits;
+  };
+  const get = (o, bits) => {
+    if (o.type === 'reg') { info.reads.add(REGS[o.name].base); return readReg(m, o.name); }
+    if (o.type === 'mem') {
+      const v = readMem(m, o.addr, bits);
+      info.mem = { addr: o.addr, mode: 'read' };
+      info.flow.push('mem');
+      return v;
+    }
+    return o.value & mask(bits);
+  };
+  const set = (o, bits, v) => {
+    if (o.type === 'reg') { writeReg(m, o.name, v); info.writes.add(REGS[o.name].base); info.flow.push('regs'); }
+    else if (o.type === 'mem') { writeMem(m, o.addr, bits, v); info.mem = { addr: o.addr, mode: 'write' }; info.flow.push('mem'); }
+    else throw new Error('El destino no puede ser un valor inmediato.');
+  };
+  const push = v => {
+    m.regs.rsp = (m.regs.rsp - 8n) & U64;
+    writeMem(m, m.regs.rsp, 64, v);
+    if (m.regs.rsp < m.low) m.low = m.regs.rsp;
+    info.writes.add('rsp'); info.mem = { addr: m.regs.rsp, mode: 'write' }; info.flow.push('stack');
+  };
+  const pop = () => {
+    if (m.regs.rsp >= STACK_TOP) throw new Error('La pila está vacía: no hay nada para sacar.');
+    const v = readMem(m, m.regs.rsp, 64);
+    info.mem = { addr: m.regs.rsp, mode: 'read' };
+    m.regs.rsp += 8n;
+    info.writes.add('rsp'); info.flow.push('stack');
+    return v;
+  };
+  const target = name => {
+    if (!(name in m.asm.labels)) throw new Error(`No existe la etiqueta "${name}".`);
+    return m.asm.labels[name];
+  };
+  const show = v => `${hex(v)} (${v})`;
+
+  if (op === 'mov') {
+    need(2); const [d, s] = ops();
+    if (d.type === 'mem' && s.type === 'mem') throw new Error('x86 no permite mover de memoria a memoria. Pasá por un registro.');
+    const bits = sizeFor(d, s), v = get(s, bits); set(d, bits, v);
+    info.text = `Copia ${show(v)} de ${s.text} a ${d.text}. El origen no cambia.`;
+  } else if (op === 'lea') {
+    need(2); const [d, s] = ops();
+    if (d.type !== 'reg' || s.type !== 'mem') throw new Error('lea se usa como: lea registro, [dirección].');
+    set(d, d.bits, s.addr);
+    info.text = `Calcula la dirección ${hex(s.addr)} y la guarda en ${d.text}. No lee la memoria.`;
+  } else if (op === 'xchg') {
+    need(2); const [a, b] = ops(), bits = sizeFor(a, b), va = get(a, bits), vb = get(b, bits);
+    set(a, bits, vb); set(b, bits, va);
+    info.text = `Intercambia los valores de ${a.text} y ${b.text}.`;
+  } else if (['add','sub','cmp','and','or','xor','test','imul','shl','shr'].includes(op)) {
+    need(2); const [d, s] = ops();
+    const shift = op === 'shl' || op === 'shr';
+    const bits = shift ? sizeFor(d) : sizeFor(d, s);
+    const a = get(d, bits), b = shift ? get(s, 8) & (bits === 64 ? 63n : 31n) : get(s, bits);
+    const top = BigInt(bits - 1), sign = v => (v >> top) & 1n;
+    let full, r;
+    if (op === 'add') { full = a + b; r = full & mask(bits); m.flags.CF = full > mask(bits); m.flags.OF = sign(a) === sign(b) && sign(r) !== sign(a); }
+    else if (op === 'sub' || op === 'cmp') { r = (a - b) & mask(bits); m.flags.CF = a < b; m.flags.OF = sign(a) !== sign(b) && sign(r) !== sign(a); }
+    else if (op === 'imul') {
+      full = BigInt.asIntN(bits, a) * BigInt.asIntN(bits, b); r = full & mask(bits);
+      m.flags.CF = m.flags.OF = BigInt.asIntN(bits, r) !== full;
+    } else if (shift) {
+      r = (op === 'shl' ? a << b : a >> b) & mask(bits);
+      if (b > 0n) {
+        m.flags.CF = op === 'shl' ? ((a >> (BigInt(bits) - b)) & 1n) === 1n : ((a >> (b - 1n)) & 1n) === 1n;
+        m.flags.OF = op === 'shl' ? (sign(r) === 1n) !== m.flags.CF : sign(a) === 1n;
+      }
+    } else {
+      r = op === 'or' ? a | b : op === 'xor' ? a ^ b : a & b;
+      m.flags.CF = m.flags.OF = false;
+    }
+    if (!(shift && b === 0n)) setResultFlags(m, r, bits);
+    if (op !== 'cmp' && op !== 'test') set(d, bits, r);
+    info.flow.push('alu', 'flags');
+    info.text = op === 'cmp' ? `Resta ${d.text} - ${s.text} solo para actualizar las flags. No guarda el resultado.`
+      : op === 'test' ? `Hace AND entre ${d.text} y ${s.text} solo para actualizar las flags.`
+      : `La ALU hace ${op} entre ${show(a)} y ${show(b)}. Resultado ${show(r)} en ${d.text}.`;
+  } else if (['inc','dec','neg','not'].includes(op)) {
+    need(1); const [d] = ops(), bits = sizeFor(d), a = get(d, bits);
+    const r = (op === 'inc' ? a + 1n : op === 'dec' ? a - 1n : op === 'neg' ? -a : ~a) & mask(bits);
+    const min = 1n << BigInt(bits - 1);
+    if (op !== 'not') {
+      setResultFlags(m, r, bits);
+      m.flags.OF = op === 'dec' ? a === min : op === 'inc' ? r === min : a === min;
+      if (op === 'neg') m.flags.CF = a !== 0n;
+      info.flow.push('flags');
+    }
+    set(d, bits, r); info.flow.push('alu');
+    info.text = `La ALU aplica ${op} a ${d.text}: ${show(a)} pasa a ${show(r)}.`;
+  } else if (op === 'push') {
+    need(1); const [s] = ops();
+    if (s.bits && s.bits !== 64) throw new Error('En este simulador push usa valores de 64 bits (por ejemplo rax, no eax).');
+    const v = get(s, 64); push(v);
+    info.text = `1) rsp baja 8 bytes. 2) Se escribe ${show(v)} en [rsp] = ${hex(m.regs.rsp)}.`;
+  } else if (op === 'pop') {
+    need(1); const [d] = ops();
+    if (d.bits && d.bits !== 64) throw new Error('pop necesita un destino de 64 bits.');
+    const from = m.regs.rsp, v = pop(); set(d, 64, v);
+    info.text = `1) Se lee ${show(v)} desde [rsp] = ${hex(from)} hacia ${d.text}. 2) rsp sube 8 bytes. Los bytes viejos quedan en memoria.`;
+  } else if (op === 'call') {
+    need(1); const dest = target(args[0]), back = addrOf(next); push(back); next = dest;
+    info.text = `Guarda en la pila la dirección de retorno ${hex(back)} y salta a ${args[0]}.`;
+  } else if (op === 'ret') {
+    need(0); const v = pop();
+    const idx = (v - CODE_BASE) / 4n;
+    if (v < CODE_BASE || (v - CODE_BASE) % 4n !== 0n || idx > BigInt(m.asm.program.length))
+      throw new Error(`Segmentation fault: ret sacó ${hex(v)} de la pila y no es una dirección de código. Revisá que cada push tenga su pop.`);
+    next = Number(idx);
+    info.text = `Saca ${hex(v)} de la pila y lo pone en rip: vuelve a quien hizo el call.`;
+  } else if (op === 'loop') {
+    need(1); m.regs.rcx = (m.regs.rcx - 1n) & U64; info.writes.add('rcx');
+    if (m.regs.rcx !== 0n) next = target(args[0]);
+    info.text = `Resta 1 a rcx (queda ${m.regs.rcx}). ${m.regs.rcx !== 0n ? 'Como no es 0, salta a ' + args[0] + '.' : 'Llegó a 0: sigue de largo.'}`;
+  } else if (JUMPS[op]) {
+    need(1); const dest = target(args[0]), taken = JUMPS[op](m.flags);
+    if (taken) next = dest;
+    if (op !== 'jmp') info.flow.push('flags');
+    info.text = op === 'jmp' ? `Salto incondicional a ${args[0]}.` : `${op} mira las flags: la condición ${taken ? 'se cumple y salta a ' + args[0] : 'no se cumple y sigue de largo'}.`;
+  } else if (op === 'syscall') {
+    need(0);
+    const { rax, rdi, rsi, rdx } = m.regs;
+    info.reads = new Set(['rax','rdi','rsi','rdx']);
+    info.flow.push('kernel');
+    if (rax === 1n) {
+      if (rdi !== 1n && rdi !== 2n) throw new Error('El simulador solo escribe en stdout (1) o stderr (2).');
+      if (rdx > 4096n) throw new Error('rdx (longitud) es demasiado grande.');
+      const bytes = [];
+      for (let i = 0n; i < rdx; i++) bytes.push(Number(readMem(m, rsi + i, 8)));
+      m.output += new TextDecoder().decode(new Uint8Array(bytes));
+      m.regs.rax = rdx;
+      info.text = `syscall write(fd=${rdi}, buffer=${hex(rsi)}, largo=${rdx}): el kernel imprime en la consola.`;
+    } else if (rax === 60n) {
+      m.halted = true;
+      info.text = `syscall exit(${rdi & 255n}): el programa termina.`;
+    } else throw new Error(`El simulador implementa write (rax=1) y exit (rax=60). rax vale ${rax}.`);
+    m.regs.rcx = addrOf(next); m.regs.r11 = 0x202n;
+    info.writes = new Set(['rax','rcx','r11']);
+  } else if (op === 'nop') {
+    info.text = 'No hace nada.';
+  } else throw new Error(`Instrucción no soportada todavía: ${op}.`);
+  m.pc = next;
+  m.steps++;
+}
+
+const EXIT = `    mov rax, 60
+    mov rdi, 0
+    syscall`;
+const prog = body => `global _start
+
+section .text
+_start:
+${body}
+${EXIT}`;
+
+const MODULES = [
+['Arquitectura', [
+['Lenguaje ensamblador', `<p>El <b>lenguaje máquina</b> son los bytes que la CPU ejecuta. El <b>ensamblador</b> (assembly) es su versión legible: cada <b>instrucción</b> (una orden simple) corresponde a una secuencia de bytes.</p><p>Ejemplo: <code>syscall</code> son los bytes <code>0f 05</code>. Esta página usa x86-64 con sintaxis Intel: <code>operación destino, origen</code>.</p>`,
+`global _start
+
+section .data
+    msg db "Hello World!", 10
+    len equ $-msg
+
+section .text
+_start:
+    mov rax, 1
+    mov rdi, 1
+    mov rsi, msg
+    mov rdx, len
+    syscall
+
+${EXIT}`],
+['Arquitectura de computadoras', `<p>En el modelo de <b>Von Neumann</b>, instrucciones y datos viven en la misma <b>memoria</b>, y la <b>CPU</b> (procesador) los lee de ahí. Los <b>dispositivos de E/S</b> (entrada y salida) son teclado, pantalla, disco.</p><p>De más rápido a más lento: registros, <b>caché</b> (memoria pequeña dentro del chip), <b>RAM</b> (memoria principal) y disco.</p><p>La memoria de un programa se divide en <b>segmentos</b>: <code>.text</code> (código), <code>.data</code> (datos), <b>heap</b> (memoria pedida en ejecución) y <b>stack</b> (pila).</p>`],
+['Arquitectura de la CPU', `<p>La CPU tiene una <b>Unidad de Control</b> (CU), que dirige; una <b>ALU</b> (unidad aritmético-lógica), que calcula; y <b>registros</b>, celdas internas muy rápidas.</p><p>Cada instrucción sigue un <b>ciclo</b>: <i>fetch</i> (buscarla en la dirección que indica <code>rip</code>), <i>decode</i> (interpretarla), <i>execute</i> (ejecutarla) y <i>store</i> (guardar el resultado). Tocá las cajas del diagrama y avanzá con «Paso».</p>`,
+prog(`    mov rax, 2
+    mov rbx, 3
+    add rax, rbx`)],
+['Arquitecturas de instrucciones (ISA)', `<p>La <b>ISA</b> es el contrato entre software y CPU: qué instrucciones, registros y modos de memoria existen.</p><p><b>CISC</b> (x86): muchas instrucciones, de largo variable, algunas complejas. <b>RISC</b> (ARM, RISC-V): instrucciones más simples y regulares; solo las instrucciones de carga y guardado acceden a memoria.</p>`],
+['Registros, direcciones y tipos de datos', `<p>Un <b>registro</b> de 64 bits tiene partes con nombre propio: <code>rax</code> (64), <code>eax</code> (32), <code>ax</code> (16), <code>al</code> (8). Tocá un registro para verlas.</p><p>Una <b>dirección</b> es el número de un byte en memoria. Los corchetes significan «el contenido de»: <code>[rsp]</code>.</p><p>Tamaños: <b>byte</b> 8 bits, <b>word</b> 16, <b>dword</b> 32, <b>qword</b> 64. x86 es <b>little endian</b>: el byte menos significativo se guarda en la dirección más baja.</p><p>Escribir en <code>eax</code> pone en cero la mitad alta de <code>rax</code>; escribir en <code>ax</code> o <code>al</code> no.</p>`,
+prog(`    mov rax, 0x1122334455667788
+    mov al, 0xff
+    mov ax, 0
+    push rax
+    mov eax, 1
+    pop rbx`)]
+]],
+['Ensamblar y depurar', [
+['Estructura de un archivo', `<p>Una <b>directiva</b> es una orden para el ensamblador, no para la CPU. <code>global _start</code> expone el punto de entrada; <code>section .data</code> declara variables; <code>section .text</code> contiene el código.</p><p>Una <b>etiqueta</b> (<code>_start:</code>) es un nombre para una dirección. <code>db</code> define bytes y <code>equ $-msg</code> calcula el largo desde <code>msg</code> hasta la posición actual.</p>`,
+`global _start
+
+section .data
+    msg db "ASM", 10
+    len equ $-msg
+    number dq 0x0102030405060708
+
+section .text
+_start:
+    mov rax, [number]
+    mov rsi, msg
+    mov rax, 1
+    mov rdi, 1
+    mov rdx, len
+    syscall
+
+${EXIT}`],
+['Ensamblar y desensamblar', `<p><b>Ensamblar</b> convierte el texto en un <b>archivo objeto</b>. <b>Enlazar</b> (linking) lo convierte en un ejecutable. <b>Desensamblar</b> hace el camino inverso desde el binario.</p><pre>nasm -f elf64 hello.s
+ld -o hello hello.o
+./hello
+objdump -M intel -d hello
+objdump -sj .data hello</pre>`],
+['GNU Debugger (GDB)', `<p>Un <b>depurador</b> (debugger) permite pausar un programa y mirar su estado. Un <b>breakpoint</b> es el punto donde se pausa.</p><pre>gdb -q ./hello
+info functions
+info variables
+disas _start
+b _start
+r</pre><p>Los botones «Paso» y «Atrás» de este simulador imitan esa forma de avanzar.</p>`],
+['Depurando con GDB', `<pre>si                 step one instruction
+ni                 step over calls
+info registers     registers
+x/4ig $rip         next instructions
+x/4gx $rsp         stack as qwords
+x/s &msg           string at msg
+set $rdx = 5       change a register
+c                  continue</pre><p><code>x/4gx</code> significa: examinar 4 elementos, de tamaño <i>giant</i> (8 bytes), en hexadecimal.</p>`]
+]],
+['Instrucciones básicas', [
+['Movimiento de datos', `<p><code>mov</code> copia un valor; <code>lea</code> (load effective address) calcula una dirección sin leerla; <code>xchg</code> intercambia.</p><p>Un <b>inmediato</b> es un número escrito en la instrucción. <code>mov rax, rsp</code> copia la dirección; <code>mov rax, [rsp]</code> copia lo que hay en esa dirección.</p>`,
+`global _start
+
+section .data
+    value dq 42
+
+section .text
+_start:
+    mov rax, value
+    mov rbx, [value]
+    lea rcx, [rax+8]
+    mov qword [value], 99
+    mov rdx, [rax]
+    xchg rbx, rdx
+${EXIT}`],
+['Instrucciones aritméticas', `<p>Unarias: <code>inc</code>, <code>dec</code>, <code>neg</code>, <code>not</code>. Binarias: <code>add</code>, <code>sub</code>, <code>imul</code>, <code>and</code>, <code>or</code>, <code>xor</code>, <code>shl</code>, <code>shr</code>.</p><p>Una <b>flag</b> es un bit de estado: <b>ZF</b> resultado cero, <b>SF</b> negativo, <b>CF</b> acarreo sin signo, <b>OF</b> desborde con signo, <b>PF</b> cantidad par de unos en el byte bajo.</p>`,
+prog(`    xor rax, rax
+    inc rax
+    add rax, 9
+    imul rax, 3
+    sub rax, 30
+    mov al, 255
+    add al, 1
+    mov rbx, 5
+    shl rbx, 2`)]
+]],
+['Control de flujo', [
+['Bucles', `<p><code>loop etiqueta</code> resta 1 a <code>rcx</code> y salta mientras no sea 0. El ejemplo calcula Fibonacci.</p>`,
+prog(`    xor rax, rax
+    mov rbx, 1
+    mov rcx, 6
+loopFib:
+    add rax, rbx
+    xchg rax, rbx
+    loop loopFib`)],
+['Salto incondicional', `<p><code>jmp</code> cambia <code>rip</code> (puntero de instrucción) sin condiciones. En el ejemplo, la instrucción salteada nunca se ejecuta.</p>`,
+prog(`    mov rax, 1
+    jmp done
+    mov rax, 999
+done:
+    inc rax`)],
+['Salto condicional', `<p>Los <code>jcc</code> saltan según las flags, normalmente después de <code>cmp</code> o <code>test</code>.</p><p><code>je/jne</code> igual o distinto; <code>jg/jl</code> mayor o menor <b>con signo</b>; <code>ja/jb</code> mayor o menor <b>sin signo</b>.</p>`,
+prog(`    mov rax, 0
+count:
+    inc rax
+    cmp rax, 3
+    jl count
+    mov rbx, 10`)]
+]],
+['Funciones', [
+['Usando la pila', `<p>La <b>pila</b> (stack) es una zona de memoria <b>LIFO</b>: lo último que entra es lo primero que sale, como una pila de platos. <code>rsp</code> guarda la dirección del <b>tope</b>.</p><p>Crece hacia direcciones <b>más bajas</b>. <code>push x</code> equivale a <code>sub rsp, 8</code> y <code>mov [rsp], x</code>. <code>pop y</code> equivale a <code>mov y, [rsp]</code> y <code>add rsp, 8</code>.</p><p><b>Probalo a mano:</b> usá los botones de la pila. Después de un <code>pop</code> el dato sigue ahí (en gris), pero ya está fuera de la pila.</p>`,
+prog(`    mov rax, 0x11
+    mov rbx, 0x22
+    push rax
+    push rbx
+    mov rcx, [rsp+8]
+    pop rax
+    pop rbx`)],
+['Syscalls', `<p>Una <b>syscall</b> (llamada al sistema) pide un servicio al <b>kernel</b>, el núcleo del sistema operativo.</p><p>Número en <code>rax</code>; argumentos en <code>rdi, rsi, rdx, r10, r8, r9</code>. Retorno en <code>rax</code>. La instrucción destruye <code>rcx</code> y <code>r11</code>.</p><p>En x86-64 Linux: read 0, write 1, execve 59, exit 60. El simulador implementa write y exit.</p>`,
+prog(`    mov rax, 0x0a216948
+    push rax
+    mov rax, 1
+    mov rdi, 1
+    mov rsi, rsp
+    mov rdx, 4
+    syscall
+    add rsp, 8`)],
+['Procedimientos', `<p>Un <b>procedimiento</b> es un bloque reutilizable. <code>call</code> apila la <b>dirección de retorno</b> (la instrucción siguiente) y salta; <code>ret</code> la desapila en <code>rip</code>.</p><p>Si dejás un <code>push</code> sin su <code>pop</code>, <code>ret</code> toma el dato equivocado como dirección.</p>`,
+prog(`    mov rax, 1
+    call double
+    call double
+    jmp finish
+double:
+    add rax, rax
+    ret
+finish:`)],
+['Funciones', `<p>La <b>convención de llamadas</b> System V define el acuerdo: argumentos en <code>rdi, rsi, rdx, rcx, r8, r9</code>, retorno en <code>rax</code>.</p><p>La función debe preservar <code>rbx, rbp, rsp, r12–r15</code>. El <b>stack frame</b> es su porción de pila: <code>push rbp / mov rbp, rsp</code> (prólogo) y <code>mov rsp, rbp / pop rbp</code> (epílogo). Antes de un <code>call</code>, <code>rsp</code> debe estar alineado a 16 bytes.</p>`,
+prog(`    mov rdi, 5
+    mov rsi, 7
+    call sum
+    jmp finish
+sum:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 16
+    mov [rbp-8], rdi
+    mov [rbp-16], rsi
+    mov rax, [rbp-8]
+    add rax, [rbp-16]
+    mov rsp, rbp
+    pop rbp
+    ret
+finish:`)],
+['Funciones de libc', `<p><b>libc</b> es la biblioteca estándar de C, con funciones como <code>printf</code> o <code>scanf</code>. Se declaran con <code>extern</code> y se llaman con <code>call</code>.</p><pre>extern printf
+
+section .data
+    format db "%d", 10, 0
+
+section .text
+printNumber:
+    sub rsp, 8
+    mov rsi, rdi
+    mov rdi, format
+    xor eax, eax
+    call printf
+    add rsp, 8
+    ret</pre><pre>nasm -f elf64 fib.s
+ld fib.o -o fib -lc --dynamic-linker /lib64/ld-linux-x86-64.so.2</pre><p><code>al</code> indica cuántos registros vectoriales usa una función variádica (de argumentos variables). El <code>sub rsp, 8</code> alinea la pila. El simulador no ejecuta libc.</p>`]
+]],
+['Shellcoding', [
+['Shellcodes', `<p>Un <b>shellcode</b> son los bytes de código máquina de un programa, listos para ejecutarse desde memoria. Cada byte sale de un <b>opcode</b> (código de operación) y sus operandos.</p><pre>b8 01 00 00 00    mov eax, 1
+b0 01             mov al, 1
+48 31 c0          xor rax, rax
+0f 05             syscall</pre>`],
+['Técnicas de shellcoding', `<p>Un shellcode suele necesitar: no usar direcciones fijas de variables (se arman los datos en la pila) y no contener <b>bytes nulos</b> (<code>00</code>), que cortan las cadenas en C.</p><p>Se usa <code>xor</code> para poner en cero y registros de 8 bits para cargar valores chicos. El ejemplo imprime «Hi!» aplicando ambas ideas.</p>`,
+`global _start
+
+section .text
+_start:
+    xor rax, rax
+    xor rdi, rdi
+    xor rdx, rdx
+    push 0x0a216948
+    mov rsi, rsp
+    mov al, 1
+    mov dil, 1
+    mov dl, 4
+    syscall
+    xor rax, rax
+    mov al, 60
+    xor dil, dil
+    syscall`],
+['Herramientas de shellcoding', `<p><b>pwntools</b> es una biblioteca de Python para ensamblar, desensamblar y probar código.</p><pre>from pwn import *
+
+context(os="linux", arch="amd64")
+code = asm("xor rax, rax")
+print(code.hex())
+print(disasm(code))</pre><p>En el módulo también aparecen generadores y codificadores como <code>msfvenom</code>. Usalos solo en laboratorios o sistemas donde tengas autorización.</p>`]
+]]
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const PARTS = {
+  mem: ['Memoria', 'Guarda el código (.text) y los datos (.data). Cada byte tiene una dirección.'],
+  cu: ['Unidad de control', 'Busca la instrucción que indica rip, la decodifica y coordina al resto.'],
+  regs: ['Registros', 'Celdas de 64 bits dentro de la CPU. Son el lugar de trabajo más rápido.'],
+  alu: ['ALU', 'Hace las operaciones aritméticas y lógicas, y actualiza las flags.'],
+  flags: ['Flags (RFLAGS)', 'Bits que describen el último resultado. Los saltos condicionales los consultan.'],
+  stack: ['Pila', 'Región de la memoria con orden LIFO. rsp apunta al tope y crece hacia abajo.'],
+  kernel: ['Kernel', 'Núcleo del sistema operativo. Atiende las syscalls.']
+};
+const ROLES = {
+  rax: 'Retorno de funciones y número de syscall', rbx: 'Uso general (se preserva)', rcx: 'Contador de loop y 4º argumento', rdx: '3º argumento',
+  rsi: '2º argumento', rdi: '1º argumento', rbp: 'Base del stack frame', rsp: 'Tope de la pila', r8: '5º argumento', r9: '6º argumento',
+  r10: '4º argumento de syscall', r11: 'Temporal', r12: 'Se preserva', r13: 'Se preserva', r14: 'Se preserva', r15: 'Se preserva'
+};
+let source = '', machine, history = [], last = null, timer = null, selected = 'rax', loaded = true, current = [0, 0];
+
+function stop() { clearInterval(timer); timer = null; $('run').textContent = 'Ejecutar'; }
+
+function load(text) {
+  stop();
+  history = []; last = null;
+  try {
+    source = text;
+    machine = createMachine(assemble(text));
+    loaded = true;
+    message('Programa cargado. Tocá «Paso» para ejecutar la primera instrucción.');
+  } catch (e) {
+    machine = createMachine(assemble(''));
+    loaded = false;
+    message(e.message, true);
+  }
+  render();
+}
+
+function message(text, error) {
+  $('explain').textContent = text;
+  $('explain').className = error ? 'error' : '';
+}
+
+function apply(action) {
+  const before = cloneMachine(machine);
+  try {
+    last = action();
+    history.push({ machine: before });
+    if (history.length > 500) history.shift();
+    message(last.text);
+  } catch (e) {
+    machine = before; last = null; stop();
+    message(e.message, true);
+  }
+  render();
+}
+
+function doStep() {
+  if (!loaded) return;
+  if (machine.halted) { stop(); message('El programa terminó. Usá «Reiniciar» o «Atrás».'); return; }
+  apply(() => step(machine));
+}
+
+function manual(text) {
+  stop();
+  apply(() => {
+    const parts = stripComment(text).match(/^(\w+)\s*(.*)$/);
+    if (!parts) throw new Error('Escribí una instrucción, por ejemplo: push 5');
+    const op = parts[1].toLowerCase();
+    if (JUMPS[op] || ['call', 'ret', 'loop'].includes(op)) throw new Error('Los saltos, call y ret se prueban desde un programa.');
+    const info = { flow: [], text: '', reads: new Set(), writes: new Set(), mem: null, index: -1 };
+    const pc = machine.pc;
+    execute(machine, { op, args: splitArgs(parts[2]) }, info, pc);
+    return info;
+  });
+}
+
+function renderCode() {
+  const labelsAt = {};
+  for (const [name, i] of Object.entries(machine.asm.labels)) (labelsAt[i] ??= []).push(name);
+  $('listing').innerHTML = machine.asm.program.map((ins, i) =>
+    (labelsAt[i] ?? []).map(l => `<div class="label">${esc(l)}:</div>`).join('') +
+    `<div class="ins${i === machine.pc && !machine.halted ? ' next' : ''}${last && last.index === i ? ' done' : ''}"><span>${hex(addrOf(i))}</span><code>${esc(ins.text)}</code></div>`
+  ).join('');
+  const el = $('listing'), row = el.querySelector('.next');
+  if (row) el.scrollTop = Math.max(0, row.offsetTop - el.offsetTop - el.clientHeight / 2);
+}
+
+function renderRegs() {
+  $('regs').innerHTML = BASE.map(r => {
+    const cls = [last?.writes.has(r) ? 'w' : last?.reads.has(r) ? 'r' : '', r === selected ? 'sel' : ''].join(' ');
+    return `<button class="reg ${cls}" data-reg="${r}"><b>${r}</b><span>${hex(machine.regs[r])}</span></button>`;
+  }).join('') + `<div class="reg rip"><b>rip</b><span>${hex(addrOf(machine.pc))}</span></div>`;
+  const v = machine.regs[selected];
+  const names = Object.keys(REGS).filter(n => REGS[n].base === selected);
+  const bytes = v.toString(16).padStart(16, '0').match(/../g);
+  $('detail').innerHTML = `<p><b>${selected}</b>: ${ROLES[selected]}</p><div class="bytes">${bytes.map((b, i) => `<i class="${i === 7 ? 'p8' : i === 6 ? 'p16' : i > 3 ? 'p32' : ''}">${b}</i>`).join('')}</div>` +
+    `<table>${names.map(n => `<tr><td>${n}</td><td>${REGS[n].bits} bits</td><td>${hex(readReg(machine, n))}</td><td>${readReg(machine, n)}</td></tr>`).join('')}</table>` +
+    `<p>Con signo: ${BigInt.asIntN(64, v)}</p>`;
+  $('flags').innerHTML = Object.entries(machine.flags).map(([k, f]) => `<span class="flag${f ? ' on' : ''}">${k} ${f ? 1 : 0}</span>`).join('');
+}
+
+function bytesAt(addr, n) {
+  return Array.from({ length: n }, (_, i) => machine.mem.get(addr + BigInt(i)) ?? 0);
+}
+
+const printable = b => b >= 32 && b < 127 ? String.fromCharCode(b) : '.';
+
+function renderStack() {
+  const { rsp, rbp } = machine.regs;
+  const floor = (rsp < machine.low ? rsp : machine.low) & ~7n;
+  let bottom = floor - 16n;
+  const minimum = STACK_TOP - 48n;
+  if (bottom > minimum) bottom = minimum;
+  if (STACK_TOP - bottom > 512n) bottom = STACK_TOP - 512n;
+  let html = '<div class="edge">Direcciones altas (base de la pila)</div>';
+  for (let a = STACK_TOP - 8n; a >= bottom; a -= 8n) {
+    const bytes = bytesAt(a, 8);
+    let v = 0n;
+    for (let i = 7; i >= 0; i--) v = (v << 8n) | BigInt(bytes[i]);
+    const live = a >= rsp, used = a >= machine.low;
+    const marks = [rsp === a ? '<em class="m-rsp">rsp</em>' : '', rbp === a ? '<em class="m-rbp">rbp</em>' : ''].join('');
+    const offset = a - rsp;
+    const idx = (v - CODE_BASE) / 4n;
+    const ret = v >= CODE_BASE && v < addrOf(machine.asm.program.length) && (v - CODE_BASE) % 4n === 0n
+      ? ` → ${esc(machine.asm.program[Number(idx)].text)}` : '';
+    const hit = last?.mem && last.mem.addr >= a && last.mem.addr < a + 8n ? ' ' + last.mem.mode : '';
+    html += `<details class="slot ${live ? 'live' : used ? 'stale' : 'free'}${hit}"><summary><span class="addr">${hex(a)}<small>${live ? '[rsp+' + offset + ']' : ''}</small></span><span class="val">${used ? hex(v) + `<small>${ret}</small>` : '·'}</span><span class="marks">${marks}</span></summary>` +
+      `<div class="le">Bytes en memoria, de menor a mayor dirección:<br>${bytes.map((b, i) => `<i>+${i}<b>${b.toString(16).padStart(2, '0')}</b>${esc(printable(b))}</i>`).join('')}</div></details>`;
+  }
+  if (rsp === STACK_TOP) html = html.replace('(base de la pila)</div>', '(base de la pila)</div><div class="edge top">Pila vacía: rsp = ' + hex(rsp) + '</div>');
+  $('stack').innerHTML = html + '<div class="edge">Direcciones bajas: la pila crece hacia acá ↓</div>';
+}
+
+function renderData() {
+  const vars = machine.asm.variables;
+  $('data').innerHTML = vars.length ? vars.map(v => {
+    const bytes = bytesAt(v.addr, Math.min(v.length, 32));
+    return `<div class="var"><b>${esc(v.name)}</b> <span>${hex(v.addr)}</span><div class="bytes">${bytes.map(b => `<i>${b.toString(16).padStart(2, '0')}</i>`).join('')}</div><span>${esc(bytes.map(printable).join(''))}</span></div>`;
+  }).join('') : '<p class="muted">Este programa no declara variables en .data.</p>';
+  $('console').textContent = machine.output + (machine.halted ? '\n[proceso terminado]' : '');
+}
+
+function renderFlow() {
+  const active = new Set(last ? last.flow : []);
+  if (last) {
+    active.add('cu');
+    if (last.index >= 0) active.add('mem');
+    if (last.reads.size || last.writes.size) active.add('regs');
+    if (active.has('stack')) active.add('mem');
+  }
+  document.querySelectorAll('[data-part]').forEach(el => el.classList.toggle('on', active.has(el.dataset.part)));
+  const ins = last && last.index >= 0 ? machine.asm.program[last.index] : null;
+  $('cycle').textContent = ins ? `Fetch ${hex(addrOf(last.index))} → Decode «${ins.text}» → Execute` : last ? 'Instrucción manual ejecutada' : 'Fetch → Decode → Execute → Store';
+}
+
+function render() {
+  renderCode(); renderRegs(); renderStack(); renderData(); renderFlow();
+  $('back').disabled = !history.length;
+}
+
+function showLesson(m, t) {
+  current = [m, t];
+  const [title, body, code] = MODULES[m][1][t];
+  $('lesson').innerHTML = `<h2>${title}</h2>${body}` + (code ? '' : '<p class="muted">Tema de lectura: el simulador conserva el programa anterior.</p>');
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('sel', b.dataset.m == m && b.dataset.t == t));
+  if (code) { $('editor').value = code; load(code); }
+}
+
+$('nav').innerHTML = MODULES.map(([name, topics], m) =>
+  `<div class="module"><h3>${name}</h3>${topics.map(([title], t) => `<button data-m="${m}" data-t="${t}">${title}</button>`).join('')}</div>`).join('');
+$('nav').onclick = e => { const b = e.target.closest('button'); if (b) showLesson(+b.dataset.m, +b.dataset.t); };
+$('regs').onclick = e => { const b = e.target.closest('[data-reg]'); if (b) { selected = b.dataset.reg; renderRegs(); } };
+$('diagram').onclick = e => {
+  const b = e.target.closest('[data-part]');
+  if (b) $('part').innerHTML = `<b>${PARTS[b.dataset.part][0]}.</b> ${PARTS[b.dataset.part][1]}`;
+};
+$('step').onclick = () => { stop(); doStep(); };
+$('back').onclick = () => { stop(); const h = history.pop(); if (h) { machine = h.machine; last = null; message('Volviste un paso atrás.'); render(); } };
+$('reset').onclick = () => load(source);
+$('load').onclick = () => load($('editor').value);
+$('run').onclick = () => {
+  if (timer) return stop();
+  $('run').textContent = 'Pausar';
+  timer = setInterval(() => { if (machine.halted || machine.steps > 2000) stop(); else doStep(); }, 700);
+};
+$('push').onclick = () => manual('push ' + $('value').value);
+$('pop').onclick = () => manual('pop ' + $('dest').value);
+$('grow').onclick = () => manual('sub rsp, 8');
+$('shrink').onclick = () => manual('add rsp, 8');
+$('manual').onsubmit = e => { e.preventDefault(); manual($('free').value); };
+showLesson(4, 0);
+</script>
+
+</body></html>
